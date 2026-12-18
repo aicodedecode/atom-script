@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATom Script — free handwriting to font</title>
+<meta name="description" content="Draw your letters, build a real .ttf of your handwriting, and type with it. Free, nothing uploads.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0b0e'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='12' fill='%23e6b450' text-anchor='middle'%3ESc%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+<style>
+:root{--bg:#0a0b0e;--panel:rgba(255,255,255,.03);--panel2:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);--line2:rgba(230,180,80,.35);--tx:#ece9e2;--mut:#9b968b;--dim:#6d6960;--ac:#e6b450;--acs:rgba(230,180,80,.12)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:'Space Grotesk',sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;line-height:1.5}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.tile{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--acs);border:1px solid rgba(230,180,80,.25);color:var(--ac);font-family:'JetBrains Mono',monospace;font-size:13px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:600}
+.brand small{display:block;color:var(--dim);font-size:10.5px;font-weight:400}
+a{color:inherit;text-decoration:none}
+.hero{padding:40px 0 16px}
+.kick{color:var(--ac);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.6px;text-transform:uppercase}
+h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.02em;margin:10px 0 8px;line-height:1.08}
+.lead{color:var(--mut);max-width:640px;font-size:15px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 10px}
+input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--tx);padding:10px 12px;font:inherit;font-size:13.5px;outline:none;width:200px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ac);color:#161206;border:none;border-radius:11px;padding:11px 18px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--tx);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
+.cell{background:#f5f2ea;border-radius:10px;position:relative;border:1px solid var(--line)}
+.cell canvas{display:block;width:100%;touch-action:none;cursor:crosshair;border-radius:10px}
+.cell span{position:absolute;top:2px;left:5px;font-family:'JetBrains Mono',monospace;font-size:9px;color:#8a8578}
+.cell.empty{opacity:.55}
+.cell.dirty::after{content:'';position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.drive{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+.drive input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:#ece9e2;padding:12px 14px;font-size:20px;outline:none}
+.meta{color:var(--dim);font-size:12px;margin-top:10px}
+footer{border-top:1px solid var(--line);margin-top:44px;padding:20px 0;color:var(--dim);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+footer a:hover{color:var(--ac)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--ac);color:#161206;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <a class="brand" href="/"><span class="tile">Sc</span><span>ATom Script<small>powered by profitai.in</small></span></a>
+  <span style="color:var(--dim);font-size:11px;font-family:'JetBrains Mono',monospace">free · no signup</span>
+</nav>
+<div class="hero">
+  <span class="kick">handwriting → font</span>
+  <h1>Write your letters.<br>Download a real font.</h1>
+  <p class="lead">Draw each glyph on its cell (or print the practice sheet and copy yours in), then build a .ttf your computer and phone can actually install. Three letters are seeded so you can try the pipeline right away.</p>
+</div>
+<div class="bar">
+  <input type="text" id="fam" value="My Handwriting" maxlength="32">
+  <button class="btn" id="build">Build font · download .ttf</button>
+  <button class="btn ghost" id="sheet">Print practice sheet</button>
+  <button class="btn ghost" id="clear">Clear all</button>
+  <span class="meta" id="stat" style="margin:0"></span>
+</div>
+<div class="grid" id="grid"></div>
+<div class="drive">
+  <span class="kick">test drive</span>
+  <p class="meta" style="margin:4px 0 10px">Type below to see your handwriting live (after you build once).</p>
+  <input type="text" id="sample" value="The quick brown fox jumps over the lazy dog" spellcheck="false">
+</div>
+<footer>
+  <span>© 2026 <a href="https://profitai.in" target="_blank" rel="noopener">profitai.in</a></span>
+  <span>double-click a cell to clear it · draw at least A–Z and 0–9 for a usable font</span>
+</footer>
+</div>
+<div class="toast" id="toast">Saved</div>
+<script>
+var $=function(i){return document.getElementById(i)};
+var CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?''.split('');
+var CW=100,CHt=120,BASE=95,cells={},dirty={},fontFace=null;
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on')},1600)}
+function buildGrid(){
+  var g=$('grid');g.innerHTML='';
+  CHARS.forEach(function(ch){
+    var d=document.createElement('div');d.className='cell empty';
+    var s=document.createElement('span');s.textContent=ch;d.appendChild(s);
+    var c=document.createElement('canvas');c.width=CW;c.height=CHt;d.appendChild(c);
+    cells[ch]=c;dirty[ch]=false;
+    guides(c.getContext('2d'));
+    d.addEventListener('dblclick',function(){var x=c.getContext('2d');x.clearRect(0,0,CW,CHt);guides(x);dirty[ch]=false;d.classList.add('empty');d.classList.remove('dirty');stat()});
+    var drawing=false,px=0,py=0,x=c.getContext('2d');
+    c.addEventListener('pointerdown',function(e){drawing=true;c.setPointerCapture(e.pointerId);var r=c.getBoundingClientRect();px=(e.clientX-r.left)*CW/r.width;py=(e.clientY-r.top)*CHt/r.height;d.classList.remove('empty');d.classList.add('dirty');dirty[ch]=true;ink(x,px,py,px,py)});
+    c.addEventListener('pointermove',function(e){if(!drawing)return;var r=c.getBoundingClientRect();var nx=(e.clientX-r.left)*CW/r.width,ny=(e.clientY-r.top)*CHt/r.height;ink(x,px,py,nx,ny);px=nx;py=ny});
+    c.addEventListener('pointerup',function(){drawing=false;stat()});
+    g.appendChild(d);
+  });
+  stat();
+}
+function guides(x){
+  x.strokeStyle='rgba(120,110,90,.25)';x.lineWidth=1;
+  x.beginPath();x.moveTo(0,BASE);x.lineTo(CW,BASE);x.stroke();
+  x.beginPath();x.moveTo(0,35);x.lineTo(CW,35);x.stroke();
+}
+function ink(x,x0,y0,x1,y1){
+  x.strokeStyle='#1c1a16';x.lineWidth=8;x.lineCap='round';x.lineJoin='round';
+  x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();
+}
+function stroke(x,pts){for(var i=1;i<pts.length;i++)ink(x,pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1])}
+function seed(){
+  var a=cells['A'].getContext('2d');stroke(a,[[18,BASE],[50,28],[82,BASE]]);stroke(a,[[32,66],[68,66]]);
+  var b=cells['B'].getContext('2d');stroke(b,[[26,28],[26,BASE]]);b.beginPath();b.lineWidth=8;b.strokeStyle='#1c1a16';b.moveTo(26,28);b.bezierCurveTo(74,28,74,58,26,60);b.moveTo(26,60);b.bezierCurveTo(80,60,80,BASE,26,BASE);b.stroke();
+  var c=cells['C'].getContext('2d');c.beginPath();c.lineWidth=8;c.strokeStyle='#1c1a16';c.lineCap='round';c.arc(52,62,34,Math.PI*.75,Math.PI*1.6);c.stroke();
+  dirty['A']=dirty['B']=dirty['C']=true;
+  ['A','B','C'].forEach(function(ch){cells[ch].parentElement.classList.remove('empty');cells[ch].parentElement.classList.add('dirty')});
+  stat();
+}
+function stat(){var n=CHARS.filter(function(ch){return dirty[ch]}).length;$('stat').textContent=n+' / '+CHARS.length+' glyphs drawn'}
+function trace(cv){
+  var x=cv.getContext('2d');var d=x.getImageData(0,0,CW,CHt).data;
+  var W=CW+2,H=CHt+2,g=new Uint8Array(W*H);
+  for(var yy=0;yy<CHt;yy++)for(var xx=0;xx<CW;xx++)g[(yy+1)*W+(xx+1)]=d[(yy*CW+xx)*4+3]>90?1:0;
+  var segs=[];
+  function mid(a,b){return [(a[0]+b[0])/2,(a[1]+b[1])/2]}
+  function corner(x0,y0){return [x0,y0]}
+  for(var y=0;y<H-1;y++)for(var xx=0;xx<W-1;xx++){
+    var tl=g[y*W+xx],tr=g[y*W+xx+1],br=g[(y+1)*W+xx+1],bl=g[(y+1)*W+xx];
+    var idx=tl*8+tr*4+br*2+bl;if(!idx||idx===15)continue;
+    var T=[xx+.5,y],R=[xx+1,y+.5],B=[xx+.5,y+1],L=[xx,y+.5];
+    function add(a,b){segs.push([a,b])}
+    switch(idx){
+      case 1:add(L,B);break;      case 2:add(B,R);break;   case 3:add(R,L);break;
+      case 4:add(R,T);break;      case 5:add(R,T);add(L,B);break;
+      case 6:add(T,B);break;      case 7:add(T,L);break;   case 8:add(L,T);break;
+      case 9:add(B,T);break;      case 10:add(L,T);add(B,R);break;
+      case 11:add(R,T);break;     case 12:add(L,R);break;  case 13:add(L,B);break;
+      case 14:add(L,B);break;
+    }
+  }
+  var loops=[],key=function(p){return p[0]+','+p[1]};
+  var map={};segs.forEach(function(s,i){(map[key(s[0])]=map[key(s[0])]||[]).push(i)});
+  var used=segs.map(function(){return false});
+  segs.forEach(function(s,i){
+    if(used[i])return;var loop=[],cur=i,guard=0;
+    while(guard++<segs.length+2){
+      used[cur]=true;loop.push(segs[cur][0]);
+      var nk=key(segs[cur][1]);var nxt=null;
+      (map[nk]||[]).some(function(j){if(!used[j]){nxt=j;return true}return false});
+      if(nxt===null)break;cur=nxt;
+      if(nk===key(segs[i][0])){break}
+    }
+    if(loop.length>7)loops.push(loop);
+  });
+  return loops;
+}
+function toFont(loops){
+  var p=new opentype.Path();
+  loops.forEach(function(loop){
+    var k=Math.max(1,Math.round(loop.length/60));
+    for(var i=0;i<loop.length;i+=k){
+      var px=loop[i][0],py=loop[i][1];var fx=px*6.2,fy=(BASE-py)*7;
+      if(i===0)p.moveTo(fx,fy);else p.lineTo(fx,fy);
+    }
+    p.close();
+  });
+  return p;
+}
+$('build').addEventListener('click',function(){
+  if(!window.opentype){toast('Font engine did not load, check connection');return}
+  var fam=($('fam').value||'My Handwriting').trim();
+  var glyphs=[new opentype.Glyph({name:'.notdef',unicode:0,advanceWidth:400,path:new opentype.Path()})];
+  var n=0;
+  CHARS.forEach(function(ch){
+    if(!dirty[ch])return;
+    var loops=trace(cells[ch]);if(!loops.length)return;
+    var uni=ch.codePointAt(0);
+    glyphs.push(new opentype.Glyph({name:ch.length===1&&/\w/.test(ch)?ch:'uni'+uni,unicode:uni,advanceWidth:680,path:toFont(loops)}));n++;
+  });
+  if(n<10){toast('Draw at least 10 glyphs first (A, B and C are seeded)');return}
+  var font=new opentype.Font({familyName:fam,styleName:'Regular',unitsPerEm:1000,ascender:750,descender:-250,glyphs:glyphs});
+  try{font.download(fam.replace(/[^\w]+/g,'-')+'.ttf')}catch(e){
+    var blob=new Blob([font.toArrayBuffer()],{type:'font/ttf'});var a=document.createElement('a');a.download=fam.replace(/[^\w]+/g,'-')+'.ttf';a.href=URL.createObjectURL(blob);a.click();
+  }
+  try{
+    fontFace=new FontFace('AtomHand',font.toArrayBuffer());
+    fontFace.load().then(function(f){document.fonts.add(f);$('sample').style.fontFamily='AtomHand';toast('Font built, downloaded, and live in the test drive')});
+  }catch(e){toast('Font downloaded — test drive unavailable in this browser')}
+});
+$('clear').addEventListener('click',function(){CHARS.forEach(function(ch){var x=cells[ch].getContext('2d');x.clearRect(0,0,CW,CHt);guides(x);dirty[ch]=false;cells[ch].parentElement.classList.add('empty');cells[ch].parentElement.classList.remove('dirty')});stat()});
+$('sheet').addEventListener('click',function(){
+  var cols=10,rows=Math.ceil(CHARS.length/cols),cw=180,chh=216,pad=40;
+  var c=document.createElement('canvas');c.width=cols*cw+pad*2;c.height=rows*chh+pad*2+90;
+  var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.fillStyle='#111';x.font='600 34px "Space Grotesk"';x.fillText('ATom Script practice sheet',pad,pad+10);
+  x.font='400 18px "JetBrains Mono"';x.fillStyle='#666';x.fillText('write ONE character per box, sitting on the lower line',pad,pad+40);
+  CHARS.forEach(function(ch,i){
+    var col=i%cols,row=Math.floor(i/cols);var ox=pad+col*cw,oy=pad+60+row*chh;
+    x.strokeStyle='#ccc';x.lineWidth=1.5;x.strokeRect(ox+6,oy+6,cw-12,chh-12);
+    x.strokeStyle='#999';x.setLineDash([4,4]);x.beginPath();x.moveTo(ox+10,oy+chh*.78);x.lineTo(ox+cw-10,oy+chh*.78);x.stroke();x.setLineDash([]);
+    x.fillStyle='#aaa';x.font='600 26px "JetBrains Mono"';x.fillText(ch,ox+14,oy+38);
+  });
+  var a=document.createElement('a');a.download='atom-script-practice-sheet.png';a.href=c.toDataURL('image/png');a.click();toast('Practice sheet downloaded');
+});
+document.fonts.ready.then(function(){buildGrid();seed()});
+</script>
+</body>
+</html>
