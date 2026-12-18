@@ -74,7 +74,7 @@ footer a:hover{color:var(--ac)}
 <div class="toast" id="toast">Saved</div>
 <script>
 var $=function(i){return document.getElementById(i)};
-var CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?''.split('');
+var CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?'.split('');
 var CW=100,CHt=120,BASE=95,cells={},dirty={},fontFace=null;
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on')},1600)}
 function buildGrid(){
@@ -118,8 +118,6 @@ function trace(cv){
   var W=CW+2,H=CHt+2,g=new Uint8Array(W*H);
   for(var yy=0;yy<CHt;yy++)for(var xx=0;xx<CW;xx++)g[(yy+1)*W+(xx+1)]=d[(yy*CW+xx)*4+3]>90?1:0;
   var segs=[];
-  function mid(a,b){return [(a[0]+b[0])/2,(a[1]+b[1])/2]}
-  function corner(x0,y0){return [x0,y0]}
   for(var y=0;y<H-1;y++)for(var xx=0;xx<W-1;xx++){
     var tl=g[y*W+xx],tr=g[y*W+xx+1],br=g[(y+1)*W+xx+1],bl=g[(y+1)*W+xx];
     var idx=tl*8+tr*4+br*2+bl;if(!idx||idx===15)continue;
@@ -171,7 +169,7 @@ $('build').addEventListener('click',function(){
     if(!dirty[ch])return;
     var loops=trace(cells[ch]);if(!loops.length)return;
     var uni=ch.codePointAt(0);
-    glyphs.push(new opentype.Glyph({name:ch.length===1&&/\w/.test(ch)?ch:'uni'+uni,unicode:uni,advanceWidth:680,path:toFont(loops)}));n++;
+    glyphs.push(new opentype.Glyph({name:'uni'+uni,unicode:uni,advanceWidth:680,path:toFont(loops)}));n++;
   });
   if(n<10){toast('Draw at least 10 glyphs first (A, B and C are seeded)');return}
   var font=new opentype.Font({familyName:fam,styleName:'Regular',unitsPerEm:1000,ascender:750,descender:-250,glyphs:glyphs});
